@@ -24,6 +24,23 @@
       app
     >
       <div class="d-flex justify-center" style="height: 62px">
+        <nuxt-link
+          v-if="!isDashboard"
+          :to="localePath('/')"
+          class="text-decoration-none"
+        >
+          <v-btn
+            color="white"
+            class="cursor-pointer"
+            depressed
+            text
+            tile
+            height="100%"
+            :ripple="false"
+          >
+            <v-icon>mdi-monitor-dashboard</v-icon>
+          </v-btn>
+        </nuxt-link>
         <v-btn
           color="white"
           depressed
@@ -101,6 +118,29 @@
           class="white"
           style="opacity: 0.25"
         ></v-divider>
+
+        <template v-if="!isDashboard && $vuetify.breakpoint.mdAndUp">
+          <div style="height: 100%">
+            <nuxt-link :to="localePath('/')">
+              <v-btn
+                color="white"
+                class="cursor-pointer"
+                depressed
+                text
+                tile
+                height="100%"
+                :ripple="false"
+              >
+                <v-icon>mdi-monitor-dashboard</v-icon>
+                <span class="px-2 pt-1 text-capitalize">{{
+                  $t('portalPage.appBar.dashboard')
+                }}</span>
+              </v-btn>
+            </nuxt-link>
+          </div>
+
+          <v-divider vertical class="white" style="opacity: 0.25"></v-divider>
+        </template>
 
         <v-btn
           v-if="$vuetify.breakpoint.mdAndUp"
@@ -228,6 +268,11 @@ export default {
     }),
     availableLocales() {
       return this.$i18n.locales.filter((i) => i.code !== this.$i18n.locale)
+    },
+    // The default layout also renders the dashboard (home) page itself,
+    // where a Dashboard link would point to the current page.
+    isDashboard() {
+      return this.getRouteBaseName() === 'index'
     },
     getTheCurrentYear() {
       return new Date().getFullYear()
