@@ -175,7 +175,7 @@ Additions after the nine phases (not phases; they do not change the phase status
 
 | Addition | Status | Production verification |
 | --- | --- | --- |
-| Acceptable Use Policy document (2026-12-09) | Implemented | Local checks and user browser checks passed 2026-12-09; production deployment pending |
+| Acceptable Use Policy document (2026-12-09) | Verified | Release `87e0f78` deployed 2026-12-09; production checks 1–4 passed 2026-12-09, including the user's Download check |
 
 ### Phase 1 implementation record — 2026-09-15
 
@@ -1072,7 +1072,7 @@ Maintenance window/release: **Pending**. Production account/test-record aliases,
 
 ### Addition — Acceptable Use Policy document — 2026-12-09
 
-**Status: Implemented — local checks and user browser checks passed; production deployment pending.** Starting checkout: `df1fc27` (Phase 9), clean working tree. This is a new read-only feature built to the plan's rules, not a phase; Phase 9's status and the incomplete procedure-definition audit are unchanged.
+**Status: Verified — all production checks passed on 2026-12-09 (see Production results below).** Starting checkout: `df1fc27` (Phase 9), clean working tree. This is a new read-only feature built to the plan's rules, not a phase; Phase 9's status and the incomplete procedure-definition audit are unchanged.
 
 #### Purpose and API
 
@@ -1109,7 +1109,21 @@ Every signed-in employee can read the company Acceptable Use Policy from a new p
 3. Without a session, `GET /portal-api/acceptable-use-policy` returns `401`, and `/aup/Acceptable%20Use%20Policy%20v4.0.pdf` does not return the PDF.
 4. Signed out, open `/ar/acceptable-use-policy`, sign in, and confirm the AUP page opens.
 
-Release and production results: **Pending**.
+#### Production results — 2026-12-09
+
+Release: commit `87e0f78` (also on `origin/main`), deployed by the user to `https://portal.alkholi.com` on 2026-12-09. Checks were run in the browser by Claude on the user's request, using the user's own signed-in session; the user typed their own credentials for the sign-in step. No credentials, tokens, or document content are recorded here.
+
+| Check | Result |
+| --- | --- |
+| 1. Deployment includes the PDF | Passed: the signed-in API returned `200`, 322,894 bytes starting with `%PDF-`, and its SHA-256 matches `server/portal/documents/acceptable-use-policy.pdf` in the repository |
+| 2. Tile, viewer, refresh (English and Arabic) | Passed: the "AUP" and "سياسة الاستخدام" tiles open `/acceptable-use-policy` and `/ar/acceptable-use-policy`; all 15 pages render; reloading either page still loads the policy; the Download button is enabled, labelled "Download"/"تحميل", and has `cursor-pointer`. Response headers match the API table exactly |
+| 2. Download | Passed: the user clicked Download in production and confirmed it works; the saved bytes are the verified bytes above |
+| 3. No session | Passed: no `Authorization` header and a fake bearer value both return `401 {"message":"authFailed"}`; `/aup/Acceptable%20Use%20Policy%20v4.0.pdf` returns a `404` HTML page, not the PDF |
+| 3. Extra: path/query tricks | Passed: `/portal-api/acceptable-use-policy/..%2f..%2fpackage.json?file=../../package.json` with a valid session returns `404 {"message":"notFound"}` |
+| 4. Return after sign-in | Passed: signed out, `/ar/acceptable-use-policy` redirected to `/ar/login`; after the user signed in, the browser returned to `/ar/acceptable-use-policy` and the policy rendered |
+| Extra: logout on the AUP page | Passed: logout cleared the stored session and went to `/login`; Back showed "The policy could not be loaded." with Download disabled and no PDF |
+
+Verified by: the user (Download) and Claude (all other checks), 2026-12-09.
 
 #### Rollback / recovery
 
