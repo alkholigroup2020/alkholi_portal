@@ -287,49 +287,86 @@ test('late login and reauthentication responses cannot restore a logged-out sess
   }
 })
 
-test('login form navigates once on success, preserves localized CoC return, and never redirects on failure', async () => {
+test('loginDestination returns only allowlisted routes', () => {
+  const f = fixture()
+  const { loginDestination } = f.load('utils/auth-client.js')
+  const localePath = (route) => '/ar' + route
+  const cases = {
+    '/code-of-conduct/coc-form': '/ar/code-of-conduct/coc-form',
+    '/ar/code-of-conduct/coc-form/': '/ar/code-of-conduct/coc-form',
+    '/acceptable-use-policy': '/ar/acceptable-use-policy',
+    '/acceptable-use-policy/': '/ar/acceptable-use-policy',
+    '/ar/acceptable-use-policy': '/ar/acceptable-use-policy',
+    '/ar/acceptable-use-policy/': '/ar/acceptable-use-policy',
+    '/acceptable-use-policy-evil': '/ar/',
+    '/x/acceptable-use-policyx': '/ar/',
+    '/acceptable-use-policy/extra': '/ar/',
+    '/code-of-conduct/coc-form-evil': '/ar/',
+    '/portal': '/ar/',
+    '': '/ar/',
+    undefined: '/ar/',
+  }
+  for (const [from, expected] of Object.entries(cases)) {
+    const input = from === 'undefined' ? undefined : from
+    assert.equal(loginDestination(input, localePath), expected, from)
+  }
+  const identity = (route) => route
+  for (const from of ['/acceptable-use-policy', '/ar/acceptable-use-policy']) {
+    assert.equal(
+      loginDestination(from, identity),
+      '/acceptable-use-policy'
+    )
+  }
+})
+
+test('login form navigates once on success, preserves localized CoC and AUP returns, and never redirects on failure', async () => {
   const f = fixture()
   const loginUser = f.load('components/login/LoginForm.vue').default.methods
     .loginUser
-  for (const locale of ['en', 'ar']) {
-    for (const success of [true, false]) {
-      let finished = 0
-      const destinations = []
-      const context = {
-        submitting: false,
-        userAccount: 'TEST',
-        userPassword: ' Keep Case ',
-        domain: 'Alkholi',
-        localePath: (route) => (locale === 'en' ? route : '/ar' + route),
-        $nuxt: {
-          context: { from: { path: '/ar/code-of-conduct/coc-form' } },
-          $loading: {
-            start() {},
-            finish() {
-              finished++
+  for (const returnRoute of [
+    '/code-of-conduct/coc-form',
+    '/acceptable-use-policy',
+  ]) {
+    for (const locale of ['en', 'ar']) {
+      for (const success of [true, false]) {
+        let finished = 0
+        const destinations = []
+        const context = {
+          submitting: false,
+          userAccount: 'TEST',
+          userPassword: ' Keep Case ',
+          domain: 'Alkholi',
+          localePath: (route) => (locale === 'en' ? route : '/ar' + route),
+          $nuxt: {
+            context: { from: { path: '/ar' + returnRoute } },
+            $loading: {
+              start() {},
+              finish() {
+                finished++
+              },
             },
           },
-        },
-        $store: {
-          dispatch: async (action, body) => {
-            assert.equal(body.dc_ip, undefined)
-            assert.equal(body.password, ' Keep Case ')
-            return success
+          $store: {
+            dispatch: async (action, body) => {
+              assert.equal(body.dc_ip, undefined)
+              assert.equal(body.password, ' Keep Case ')
+              return success
+            },
           },
-        },
-        $router: {
-          push: async (route) => {
-            destinations.push(route)
+          $router: {
+            push: async (route) => {
+              destinations.push(route)
+            },
           },
-        },
+        }
+        await loginUser.call(context)
+        assert.deepEqual(
+          destinations,
+          success ? [context.localePath(returnRoute)] : []
+        )
+        assert.equal(finished, 1)
+        assert.equal(context.submitting, false)
       }
-      await loginUser.call(context)
-      assert.deepEqual(
-        destinations,
-        success ? [context.localePath('/code-of-conduct/coc-form')] : []
-      )
-      assert.equal(finished, 1)
-      assert.equal(context.submitting, false)
     }
   }
 })

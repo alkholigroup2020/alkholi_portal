@@ -16,6 +16,7 @@ module.exports = {
   handler: createApi({
     authorize,
     uploadDirectory,
+    aupFile: path.join(__dirname, 'documents/acceptable-use-policy.pdf'),
     portalIdentity: createPortalIdentity({
       sql,
       portalConfig,

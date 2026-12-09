@@ -24,6 +24,7 @@
       "hrSystem": "HR System",
       "hrSurvey": "HR Survey",
       "CoC": "Code of Conduct",
+      "aup": "AUP",
       "dtrApp": "Daily Time Record",
       "citrix": "Citrix",
       "citrixShortcuts": {
@@ -400,6 +401,11 @@
       "decline": "Decline"
     }
   },
+  "aupPage": {
+    "title": "Acceptable Use Policy",
+    "download": "Download",
+    "loadFailed": "The policy could not be loaded."
+  },
   "errorMessages": {
     "noChange": "No Changes To Be Saved!",
     "notFound": "Can't find the admin record!",
@@ -422,7 +428,8 @@
       "fileTooLarge": "The profile image must not exceed 5 MB.",
       "invalidUpload": "Please select a valid PNG or JPEG image.",
       "profileNotFound": "Your profile could not be found.",
-      "serviceUnavailable": "The profile service is temporarily unavailable."
+      "serviceUnavailable": "The profile service is temporarily unavailable.",
+      "documentNotFound": "The policy document is not available."
     },
     "businessCards": {
       "forbidden": "You are not authorized to manage business cards.",

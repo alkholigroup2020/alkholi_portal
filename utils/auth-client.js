@@ -11,10 +11,14 @@ export function authErrorMessage(store, error, namespace = 'login') {
     : i18n.t('errorMessages.login.serviceUnavailable')
 }
 
+const RETURN_ROUTES = [
+  '/code-of-conduct/coc-form',
+  '/acceptable-use-policy',
+]
+
 export function loginDestination(fromPath, localePath) {
-  return localePath(
-    /(?:^|\/)code-of-conduct\/coc-form\/?$/.test(fromPath || '')
-      ? '/code-of-conduct/coc-form'
-      : '/'
+  const target = RETURN_ROUTES.find((route) =>
+    new RegExp(`(?:^|/)${route.slice(1)}/?$`).test(fromPath || '')
   )
+  return localePath(target || '/')
 }

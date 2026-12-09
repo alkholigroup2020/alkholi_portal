@@ -23,6 +23,7 @@
       "oldAttendance": "HR Works",
       "hrSystem": "الموارد البشرية",
       "CoC": "Code of Conduct",
+      "aup": "سياسة الاستخدام",
       "hrSurvey": "إستبيان المـوارد البشرية",
       "dtrApp": "الحضور والإنصراف",
       "citrix": "Citrix",
@@ -400,6 +401,11 @@
       "decline": "الرفض"
     }
   },
+  "aupPage": {
+    "title": "سياسة الاستخدام المقبول",
+    "download": "تحميل",
+    "loadFailed": "تعذّر تحميل السياسة."
+  },
   "errorMessages": {
     "noChange": "لا توجد بيانات جديدة تحفظ!",
     "notFound": "لا توجد بيانات تخص هذا الموظف!",
@@ -422,7 +428,8 @@
       "fileTooLarge": "يجب ألا يتجاوز حجم صورة الملف الشخصي 5 ميجابايت.",
       "invalidUpload": "يرجى اختيار صورة صالحة بصيغة PNG أو JPEG.",
       "profileNotFound": "تعذر العثور على ملفك الشخصي.",
-      "serviceUnavailable": "خدمة الملف الشخصي غير متاحة مؤقتًا."
+      "serviceUnavailable": "خدمة الملف الشخصي غير متاحة مؤقتًا.",
+      "documentNotFound": "مستند السياسة غير متاح."
     },
     "businessCards": {
       "forbidden": "ليس لديك صلاحية لإدارة بطاقات العمل.",

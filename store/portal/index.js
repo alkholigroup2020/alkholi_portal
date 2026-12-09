@@ -142,6 +142,35 @@ export const actions = {
     }
   },
 
+  async getAcceptableUsePolicy({ dispatch }) {
+    const token = localStorage.getItem('userToken')
+    if (!token) return null
+    try {
+      const response = await this.$axios.get(
+        `${this.$config.baseURL}/portal-api/acceptable-use-policy`,
+        {
+          responseType: 'arraybuffer',
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      )
+      if (token !== localStorage.getItem('userToken')) return null
+      return new Uint8Array(response.data)
+    } catch (error) {
+      if (token !== localStorage.getItem('userToken')) return null
+      const status = error && error.response && error.response.status
+      let key = 'errorMessages.portal.serviceUnavailable'
+      if (status === 401) key = 'errorMessages.portal.authFailed'
+      else if (status === 404) key = 'errorMessages.portal.documentNotFound'
+      await dispatch(
+        'appNotifications/addNotification',
+        { type: 'error', message: this.app.i18n.t(key) },
+        { root: true }
+      )
+      if (status === 401) await dispatch('login/logoff', undefined, { root: true })
+      return null
+    }
+  },
+
   async setToolbarsWidth({ commit, dispatch }, payload) {
     try {
       await commit('SET_TOOLBAR_WIDTH', payload)

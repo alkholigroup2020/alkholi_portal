@@ -171,6 +171,12 @@ Baseline: `ce02b0b830eebe965beb225a71b285d82a8ad3ff`; working tree clean before 
 
 Production release, maintenance window, and designated test accounts/records: to be recorded by the user before deployment.
 
+Additions after the nine phases (not phases; they do not change the phase statuses above):
+
+| Addition | Status | Production verification |
+| --- | --- | --- |
+| Acceptable Use Policy document (2026-12-09) | Implemented | Local checks and user browser checks passed 2026-12-09; production deployment pending |
+
 ### Phase 1 implementation record — 2026-09-15
 
 **Implemented:** Checkpoints 1A, 1B, and 1C. Phase 2 has not started. No production deployment, AD login, employee-data write, token revocation, schema change, commit, or push was performed during implementation.
@@ -1063,3 +1069,48 @@ Maintenance window/release: **Pending**. Production account/test-record aliases,
 - If a check fails, keep the affected CoC/survey/vCard functionality under maintenance, retain sanitized diagnostics and fix forward. This phase makes no schema migration or live data change to reverse. Restore only separately authorized designated test changes from their snapshots.
 - A rollback release must preserve every retired gateway boundary and the fixed public vCard lookup and module/self authorization added here. Phase 8 exposes the old unsafe vCard and weak CoC/survey authorization and is not a safe accessible rollback for those APIs. If no suitable release exists, block `/coc-api`, `/hr-surveys-api`, `/elevators-surveys-api`, and `/business-cards-api/vcard` as affected, with their dependent screens under maintenance, before any rollback; retain the Phase 1–8 boundaries elsewhere. Do not re-enable a legacy SQL router or alternate method/alias.
 - Replace frontend/backend atomically and refresh caches. Do not remove existing signature/version documents or rebuild submissions as recovery. A failed file removal may leave an orphan, while an uncertain commit may leave a referenced document: inspect record references before operational cleanup. Preserve the separate static-document exposure finding for later work; reverting handler checks cannot resolve it.
+
+### Addition — Acceptable Use Policy document — 2026-12-09
+
+**Status: Implemented — local checks and user browser checks passed; production deployment pending.** Starting checkout: `df1fc27` (Phase 9), clean working tree. This is a new read-only feature built to the plan's rules, not a phase; Phase 9's status and the incomplete procedure-definition audit are unchanged.
+
+#### Purpose and API
+
+Every signed-in employee can read the company Acceptable Use Policy from a new portal homepage tile. Reading only: no acknowledgement, signature, version, or database record. The document must not be public, so it is not served from `static/`.
+
+| Route | Input | Success | Errors |
+| --- | --- | --- | --- |
+| `GET /portal-api/acceptable-use-policy` | Bearer session only; no body, path, or query values are used | `200` PDF; `Content-Type: application/pdf`, `Content-Disposition: inline; filename="acceptable-use-policy.pdf"`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff` | `401` from the shared `authorize`; `404 { "message": "documentNotFound" }`; `503 { "message": "serviceUnavailable" }`. No exception text |
+
+#### Implementation and material decisions
+
+- **Document location:** the PDF moved from `static/aup/` (public) to `server/portal/documents/acceptable-use-policy.pdf`, which is not served statically. `server/portal/main.js` injects this fixed path into `createApi` as `aupFile`; no request value can affect which file is sent. A new policy version is published by replacing this one file.
+- **Authorization:** the shared `authorize` session check only. The policy is for every employee, so no `requireRole` is applied. No SQL is executed, so the SQL-boundary scanner is unaffected.
+- **Frontend:** new page `pages/acceptable-use-policy/index.vue` (default layout) shows the PDF and a Download button; `store/portal` action `getAcceptableUsePolicy` sends the bearer token explicitly, because the page loads before the layout's reauthentication restores the default header after a refresh. A `401` clears the session through the normal logout. New homepage tile after the Code of Conduct tile. English/Arabic labels added under `portalPage.shortcuts.aup`, `aupPage`, and `errorMessages.portal.documentNotFound`.
+- **Sign-in return:** `loginDestination` in `utils/auth-client.js` now uses a fixed allowlist (`/code-of-conduct/coc-form`, `/acceptable-use-policy`); a signed-out user opening an AUP link returns to it after sign-in in either language. Every other path still goes to `/`, and the returned path never comes from the input.
+- **Download is allowed by decision:** anyone who can view the policy can save it.
+
+#### Local validation
+
+| Command/check | Result |
+| --- | --- |
+| `npm run test:security` | **191 passed, 0 failed** (185 before); new `tests/security/aup.test.js` added to the package command |
+| `npm run lint` | Passed |
+| `npm run build` | Passed; existing Browserslist, bundle-size, and large PDF-module Babel notices remain |
+| Dev-server smoke | Route without a session returned `401 authFailed`; the former static URL returns the app's HTML shell, not the PDF |
+| User browser checks, 2026-12-09 | Passed: tile and PDF in English/Arabic, Download, refresh, former static URL, return after sign-in, logout then back navigation |
+
+`tests/security/aup.test.js` uses the real portal API factory with real session verification and mocked SQL. It covers missing, malformed, wrongly signed, tampered, and unregistered sessions (`401`, no PDF bytes); exact bytes and headers for a valid session; missing and unreadable files (`404`/`503`, no exception text); path and query values that cannot select another file; and that the PDF is no longer under `static/`. `tests/security/client.test.js` covers the allowlisted sign-in return, including lookalike paths.
+
+#### Production deployment and checks — user to perform
+
+1. Deploy frontend and backend together and include the new untracked PDF `server/portal/documents/acceptable-use-policy.pdf`. No schema, credential, or session change.
+2. As an ordinary employee, in English and Arabic: the tile opens the policy, Download saves a valid PDF, and refreshing the page still loads it.
+3. Without a session, `GET /portal-api/acceptable-use-policy` returns `401`, and `/aup/Acceptable%20Use%20Policy%20v4.0.pdf` does not return the PDF.
+4. Signed out, open `/ar/acceptable-use-policy`, sign in, and confirm the AUP page opens.
+
+Release and production results: **Pending**.
+
+#### Rollback / recovery
+
+Revert the files of this addition together. Do not restore the PDF to `static/` as a fallback, because that makes it public. Removing the feature has no data to restore.
